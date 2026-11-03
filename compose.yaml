@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    cointainer_name: raporty-pracy-app
+    ports:
+    - "127.0.0.1:3000:3000"
+    environment:
+      PORT: "3000"
+      DATABASE_PATH: "/data/reports.sqlite"
+    volumes:
+    - reports-data:/data
+    restart: unless-stopped
+
+volumes:
+  reports-data:
