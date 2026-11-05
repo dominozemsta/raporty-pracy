@@ -2,44 +2,50 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 
-// export calej bazy ze zdjeciami do formatu json
+// exporting db to JSON file 
 router.get('/export', (req, res) => {
     const reports = db.prepare('SELECT * FROM reports').all();
     const tasks = db.prepare('SELECT * FROM tasks').all();
     const links = db.prepare('SELECT * FROM links').all();
     const rawImages = db.prepare('SELECt * FROM images').all();
 
-    //zxamania danych binarnych BLOB na tekst Base 64 dla formatu json
+    //converting BLOB file to Base64 for it to save photos as text in JSON file 
     const images = rawImages.map(img => ({
         ...img,
         data: img.data.toString('base64')
     }));
 
+
+    //gathering all 4 tables in 1 object 
     const backupData = {
         version: 1,
-        exported_at: new Data().toISOString(),
+        exported_at: new Date().toISOString(),
         reports,
         tasks,
         links,
         images,
     };
 
-    const filename = 'backup-raporty-${new Date().toISOString().slice(0, 10)}.json';
-    res.setHeader('Content-Disposition', 'attachment; filename="${filename}"');
+    const filename = `backup-raporty-${new Date().toISOString().slice(0, 10)}.json`;
+    res.setHeader(`Content-Disposition`, `attachment; filename="${filename}"`); // forcing browser to open file downloading window instead displaying raw JSON
     res.setHeader('Content-Type', 'application/json');
-    res.send(JSON.stringify(backupData, null, 2));
+    res.send(JSON.stringify(backupData, null, 2));// formatting JSON so file is more readable
 });
 
-// import danych z pliku json i transakcyjne nadpisanie bazy
-router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
+// backuping db from file 
+// limit: - localy increase limit to 100MB for larger files 
+router.post('/import', express.json({ limit: '100mb' }), (req, res) => { 
     const { reports, tasks, links, images } = req.body;
 
+
+    // finding out if in backup file there is 4 tables 
     if (!Array.isArray(reports) || !Array.isArray(tasks) || !Array.isArray(links) || !Array.isArray(images)) {
         return res.status(400).json({ error: 'Nieprawidlowa struktura pliku kopii zapasowej '});
     }
 
+    // if file is corupted or something is missing transaction will do a rollback
+    // deleting records from table reports will automaticly clear related tasks, links, images
     const importTransaction = db.transaction(() => {
-        //usuniecie starych danych 
         db.prepare('DELETE FROM reports').run();
 
         const insertReport = db.prepare('INSERT INTO reports (id, date, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?)');
@@ -47,9 +53,9 @@ router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
             insertReport.run(r.id, r.date, r.summary, r.created_at, r.updated_at);
         }
 
-        const insertTask = db.prepare('INSERT INTO tasks (id, report_id, url, label) VALUES (?, ?, ?, ?)');
+        const insertTask = db.prepare('INSERT INTO tasks (id, report_id, title, description, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?)');
         for (const t of tasks) {
-            insertLink.run(l.id/ l.report_id, l.url, l.label);
+            insertTask.run(t.id, t.report_id, t.title, t.description, t.start_time, t.end_time);
         }
 
         const insertLink = db.prepare('INSERT INTO links (id, report_id, url, label) VALUES (?, ?, ?, ?)');
@@ -57,6 +63,7 @@ router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
             insertLink.run(l.id, l.report_id, l.url, l.label);
         }
 
+        // converting back from Base64 to Buffer decoding from JSON to BLOB
         const insertImage = db.prepare('INSERT INTO images (id, report_id, filename, mime_type, data, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
         for (const img of images) {
             const buffer = Buffer.from(img.data, 'base64');
@@ -64,6 +71,8 @@ router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
         }
     });
 
+
+    //walidation 
     try {
         importTransaction();
         res.json({ message: 'Kopia zapasowa przywrocona pomyslnie' });
