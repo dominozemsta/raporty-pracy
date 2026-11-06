@@ -1,0 +1,47 @@
+const express = require('express');
+const path = require('path');
+
+// connecting files with routes
+const reportsRoutes = require('./routes/reports');
+const imagesRoutes = require('./routes/images'); 
+const backupRoutes = require('./routes/backup');
+
+//creating  express instalation
+const app = express();
+
+//PORT configuration
+const PORT = process.env.PORT || 3000;
+
+//automaticly parsing JSON from req.body from /routes files
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+//sharing files with frontend
+app.use(express.static(path.join(__dirname, '../public')));
+
+// connecting API routes to prefixes
+app.use('/api/report', reportsRoutes);
+app.use('/api/images', imagesRoutes);
+app.use('/api/backup', backupRoutes);
+
+
+
+// every query that is not mathing static file or API, returns index.html
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
+// walidation
+app.use((err, req, res, next) => {
+    console.error('[server error]:', err.message);
+    res.status(err.status || 500).json({
+        error: err.message || 'unexpected server issiue'
+    });
+});
+
+
+// start to HTTP server and bind to 0.0.0.0 for Docker container compatibility 
+// listen on 0.0.0.0 to accept incoming request from Docker 
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Report server works on port ${PORT}`);
+});

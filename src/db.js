@@ -9,7 +9,7 @@ const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-const schemaPath = path.joim(__dirname, '../db/schema.sql');
+const schemaPath = path.join(__dirname, '../db/schema.sql');
 const schema = fs.readFileSync(schemaPath, 'utf-8');
 db.exec(schema);
 
