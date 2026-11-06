@@ -20,7 +20,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, '../public')));
 
 // connecting API routes to prefixes
-app.use('/api/report', reportsRoutes);
+app.use('/api/reports', reportsRoutes);
 app.use('/api/images', imagesRoutes);
 app.use('/api/backup', backupRoutes);
 
