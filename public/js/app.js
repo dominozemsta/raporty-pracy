@@ -1,0 +1,126 @@
+import * as api from './api.js';
+import { Calendar } from './calendar.js';
+import { ReportManager } from './reports.js';
+
+// default date is todays date 
+let selectedDate = new Date().toISOString.split('T')[0];
+
+const reportManager = new ReportManager({
+    formId: 'report-form',
+    tasksContainerId: 'tasks-container',
+    linksContainerId: 'links-container',
+    galleryId: 'images-gallery',
+    titleId: 'selected-date-title',
+
+    // implement logic for deleting a photo sending DELETE request and reloading report
+    onImageDelete: async (imageId) => {
+        try {
+            await api.deleteImage(imageId);
+            await loadReport(selectedDate);
+        } catch (err) {
+            alert(`File removal error: ${err.message}`);
+        }
+    }
+});
+
+const calendar = new Calendar({
+    containerId: 'calendar-days',
+    titleId: 'calendat-title',
+    //action after pressing any day 
+    onDateSelect: (date) => {
+        selectedDate = date;
+        loadReport(date);
+    },
+    // action after switching places with arrows
+    onMonthChange: (yearMonth) => {
+        loadMonthDots(yearMonth);
+    }
+});
+
+// gets reports data for specific day and passes it to view
+async function loadReport(date) {
+    try {
+        const reportData = await api.getDayReport(date);
+        reportManager.renderDayReport(date, reportData);
+    } catch (err) {
+        console.error('error while loading the daily report:', err);
+        reportManager.renderDayReport(date, null);
+    }
+}
+
+//gets reports for specific month and puts green dots in calendar
+async function loadMonthDots(yearMonth) {
+    try {
+        const reports = await api.getMonthReports(yearMonth);
+        const dates = reports.map(r => r.date);
+        calendar.setTeportDates(dates);
+    } catch (err) {
+        console.error('Failed to retrieve calendar dots', err);
+    }
+}
+// calendar navigation
+document.getElementById('prev-month').addEventListener('click', () => calendar.prevMonth());
+document.getElementById('next-month').addEventListener('click', () => calendar.nextMonth());
+// adding next rows in form
+document.getElementById('add-task-btn').addEventListener('click', () => reportManager.addTaskRow());
+document.getElementById('add-link-btn').addEventListener('click', () => reportManager.addLinkRow());
+// saving full day report
+document.getElementById('report-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); // preventing default page reload behavior by browser
+
+    const payload = reportManager.getFormData(selectedDate);
+
+    try{
+        await api.saveReport(payload);
+        //after succesful save refresh dots in calendar
+        await loadMonthDots(calendar.getYearMonth());
+        alert('Report is succefuly saved!');
+    } catch (err) {
+        alert(`Failed saving: ${err.message}`);
+    }
+});
+
+//photo upload
+document.getElementById('input-image-upload').addEventListener('change', async (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    try {
+        await api.uploadImages(selectedDate, files);
+        //after uploading, refreshing report section for images to apear 
+        await loadReport(selectedDate);
+    } catch (err) {
+        alert(`Error while uploading photos`);
+    } finally {
+        e.target.value = '';
+    }
+});
+
+// export backup copy to JSON file
+document.getElementById('btn-export-json').addEventListener('click', () => {
+    window.location.href = '/api/backup/export';
+});
+
+//import backup cpy from JSON file
+document.getElementById('input-import-json').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const confirmed = confirm('importing a backup will overwrite existing entries. Do you want to continue?');
+    if(confirmed) {
+        try {
+            await api.importBackup(file);
+            alert('backup copy has been restored!');
+            await loadMonthDots(calendar.getYearMonth());
+            await loadReport(selectedDate);
+        } catch (err) {
+            alert(`Error in importing file: ${err.message}`);
+        }
+    }
+
+    e.target.value = '';
+});
+
+calendar.render();
+loadMonthDots(calendar.getYearMonth());
+loadReport(selectedDate);
