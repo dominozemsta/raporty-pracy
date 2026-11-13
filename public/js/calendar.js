@@ -12,7 +12,7 @@ export class Calendar {
     this.currentDate = new Date();
 
     // picked day in "YYYY-MM-DD" format
-    this.selectedDate = new Date().toISOString.split('T')[0];
+    this.selectedDate = new Date().toISOString().split('T')[0];
 
     // Set that stores dates with reports
     this.reportDates = new Set();
@@ -60,7 +60,7 @@ export class Calendar {
         const month = this.currentDate.getMonth();
 
         //header
-        this.titleElement.textContent = `${MONTH_NAMES[month]} ${year}`;
+        this.titleElement.textContent = `${monthNames[month]} ${year}`;
 
         //cleaning from last render
         this.daysContainer.innerHTML = '';
@@ -93,7 +93,7 @@ export class Calendar {
 
             //building full date YYYY-MM-DD
             const monthStr = String(month + 1).padStart(2, '0');
-            const dayStr = String(dat).padStart(2, '0');
+            const dayStr = String(day).padStart(2, '0');
             const dateString = `${year}-${monthStr}-${dayStr}`;
 
             // if cell equals checed day adding blue background

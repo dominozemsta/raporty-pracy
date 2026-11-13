@@ -1,11 +1,18 @@
 const multer = require('multer');
+const path  =require('path');
 
 const storage = multer.memoryStorage(); //wybor magazynu pamieci 
 
 //walidacja formatu pliku
 const fileFilter = (req, file, cb) => {
-    const allowedMimeTypes = ['images/jpeg', 'image/png', 'image/webp'];
-    if (allowedMimeTypes.includes(file.miemetype)) {
+    const allowedMimes = ['images/jpeg', 'image/png', 'image/webp'];
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+    const ext = path.extname(file.originalname).toLowerCase();
+
+    const isMimeOk = allowedMimes.includes(file.mimetype);
+    const isExtOk = allowedExts.includes(ext);
+
+    if ((isMimeOk && isExtOk) || (file.mimetype === 'application/octet-steam' && isExtOk)) {
         cb(null, true); // akceptowanie pliku 
     } else {
         cb(new Error('Niedozwolony format pliku. Dozwolone: JPEG, PNG, WEBP.'), false); //odrzucanie pliku 
@@ -15,10 +22,8 @@ const fileFilter = (req, file, cb) => {
 // ustawaianie limitow rozmiaru pliku 
 const upload = multer({
     storage,
-    limits: {
-        fileSize: 5 * 1024 *1024 // 5MB
-    },
-    fileFilter
+    fileFilter,
+    limits: { fileSize : 10 * 1024 * 1024 } // 10MB
 });
 
 module.exports = upload;

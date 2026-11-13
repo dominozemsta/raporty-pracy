@@ -1,7 +1,7 @@
 // downloading report list for choosen month
-export async function getMontReports(yearMonth) {
-    const res = await fetch('/api/reports?month=${yearMonth}');
-    if (!res.ok) throw new Error('couldnt download month reports');
+export async function getMonthReports(yearMonth) {
+    const res = await fetch(`/api/reports?month=${yearMonth}`);
+    if (!res.ok) throw new Error(`couldnt download month reports (Status: ${res.status})`);
     return res.json();
 }
 
@@ -28,19 +28,20 @@ export async function saveReport(payload) {
 }
 
 // Images uploading
-export async function uploadImages(date, files) {
-    const formData = new FormData();
-    for(let i = 0; i < files.lenght; i++) {
-        formData.append('images', files[i]);
-    }
-    formData.append('date', date);
-
-    const res = await fetch('/api/images', {
+export async function uploadImages(reportId, files) {
+    for(let i = 0; i < files.length; i++) {
+        const formData = new FormData();
+        formData.append('image', files[i]);
+    
+    const res = await fetch(`/api/images/upload/${reportId}`, {
         method: 'POST',
         body: formData
     });
-    if (!res.ok) throw new Error('Uploading images went wrong');
-    return res.json();
+    if (!res.ok){
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Error uploading image');
+    }
+    }
 }
 // Deliting image
 export async function deleteImage(imageId) {
@@ -51,13 +52,19 @@ export async function deleteImage(imageId) {
 
 // import db copy
 export async function importBackup(file) {
-    const formData = new FormData();
-    formData.append('backup', file);
+    const text = await file.text();
 
     const res = await fetch('/api/backup/import', {
         method: 'POST',
-        body: formData
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: text
     });
-    if (!res.ok) throw new Error('Failed import');
+
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed import');
+    }
     return res.json();
 }

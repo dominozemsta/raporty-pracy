@@ -1,10 +1,9 @@
 export class ReportManager {
     // initializes references to form elements
-    constructor({ formId, taskContainerId, linksContainerId, galleryId, titleId, onImageDelete }) {
+    constructor({ formId, tasksContainerId, linksContainerId, galleryId, titleId, onImageDelete }) {
         this.form = document.getElementById(formId);
-        this.tasksContainer = document.getElementById(taskContainerId);
+        this.tasksContainer = document.getElementById(tasksContainerId);
         this.linksContainer = document.getElementById(linksContainerId);
-        this.gallery = document.getElementById(linksContainerId);
         this.gallery = document.getElementById(galleryId);
         this.titleElement = document.getElementById(titleId);
         this.summaryInput = document.getElementById('summary');
@@ -31,6 +30,25 @@ export class ReportManager {
         });
 
         this.tasksContainer.appendChild(row);
+    }
+
+    addLinkRow(link = { label: '', url: '' }) {
+        const row = document.createElement('div');
+        row.className = 'link-row';
+
+        // generating structure of input fields for link
+        row.innerHTML = `
+            <input type="text" class="link-label" placeholder="Description / Label..." value="${link.label || ''}">
+            <input type="text" class="link-url" placeholder="https://..." value="${link.url || ''}" required>
+            <button type="button" class="btn-delete" title="Delete row">&times;</button>
+        `;
+
+        // button X deletes picked row from view
+        row.querySelector('.btn-delete').addEventListener('click', () => {
+            row.remove();
+        });
+
+        this.linksContainer.appendChild(row);
     }
 
     renderDayReport(date, reportData) {
@@ -79,7 +97,7 @@ export class ReportManager {
 
             // uses path that backend returned
             wrapper.innerHTML = `
-            <img src="${img.url || img.path}" alt="report link">
+            <img src="${img.url || img.path || `/api/images/${img.id}`}" alt="${img.filename || 'report attachment'}">
             <button type="button" class="btn-remove-img" data-id="${img.id}" title="Delete image">&times;</button>
             `;
 

@@ -3,7 +3,8 @@ import { Calendar } from './calendar.js';
 import { ReportManager } from './reports.js';
 
 // default date is todays date 
-let selectedDate = new Date().toISOString.split('T')[0];
+let selectedDate = new Date().toISOString().split('T')[0];
+let currentReportId = null;
 
 const reportManager = new ReportManager({
     formId: 'report-form',
@@ -25,7 +26,7 @@ const reportManager = new ReportManager({
 
 const calendar = new Calendar({
     containerId: 'calendar-days',
-    titleId: 'calendat-title',
+    titleId: 'calendar-title',
     //action after pressing any day 
     onDateSelect: (date) => {
         selectedDate = date;
@@ -41,9 +42,11 @@ const calendar = new Calendar({
 async function loadReport(date) {
     try {
         const reportData = await api.getDayReport(date);
+        currentReportId = reportData ? reportData.id : null;
         reportManager.renderDayReport(date, reportData);
     } catch (err) {
         console.error('error while loading the daily report:', err);
+        currentReportId = null;
         reportManager.renderDayReport(date, null);
     }
 }
@@ -51,9 +54,8 @@ async function loadReport(date) {
 //gets reports for specific month and puts green dots in calendar
 async function loadMonthDots(yearMonth) {
     try {
-        const reports = await api.getMonthReports(yearMonth);
-        const dates = reports.map(r => r.date);
-        calendar.setTeportDates(dates);
+        const dates = await api.getMonthReports(yearMonth);
+        calendar.setReportDates(dates);
     } catch (err) {
         console.error('Failed to retrieve calendar dots', err);
     }
@@ -74,6 +76,7 @@ document.getElementById('report-form').addEventListener('submit', async (e) => {
         await api.saveReport(payload);
         //after succesful save refresh dots in calendar
         await loadMonthDots(calendar.getYearMonth());
+        await loadReport(selectedDate);
         alert('Report is succefuly saved!');
     } catch (err) {
         alert(`Failed saving: ${err.message}`);
@@ -86,11 +89,19 @@ document.getElementById('input-image-upload').addEventListener('change', async (
     if (!files || files.length === 0) return;
 
     try {
-        await api.uploadImages(selectedDate, files);
-        //after uploading, refreshing report section for images to apear 
+        if (!currentReportId) {
+            const payload = reportManager.getFormData(selectedDate);
+            await api.saveReport(payload);
+            const createdReport = await api.getDayReport(selectedDate);
+            currentReportId = createdReport ? createdReport.id : null;
+            await loadMonthDots(calendar.getYearMonth());
+        }
+
+        await api.uploadImages(currentReportId, files);
+        // after uploading, refreshing report section for images to appear
         await loadReport(selectedDate);
     } catch (err) {
-        alert(`Error while uploading photos`);
+        alert(`Error while uploading photos: ${err.message}`);
     } finally {
         e.target.value = '';
     }
