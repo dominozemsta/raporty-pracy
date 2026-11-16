@@ -12,7 +12,7 @@ router.get('/export', (req, res) => {
     //converting BLOB file to Base64 for it to save photos as text in JSON file 
     const images = rawImages.map(img => ({
         ...img,
-        data: img.data.toString('base64')
+        data: img.data ? img.data.toString('base64') : null
     }));
 
 
@@ -46,6 +46,9 @@ router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
     // if file is corupted or something is missing transaction will do a rollback
     // deleting records from table reports will automaticly clear related tasks, links, images
     const importTransaction = db.transaction(() => {
+        db.prepare('DELETE FROM images').run();
+        db.prepare('DELETE FROM links').run();
+        db.prepare('DELETE FROM tasks').run();
         db.prepare('DELETE FROM reports').run();
 
         const insertReport = db.prepare('INSERT INTO reports (id, date, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?)');

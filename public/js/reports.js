@@ -71,7 +71,7 @@ export class ReportManager {
         this.summaryInput.value = reportData.summary || '';
 
         // tasks from db replenishment
-        if (Array.isArray(reportData.tasks) && reportData.tasks.lenght > 0) {
+        if (Array.isArray(reportData.tasks) && reportData.tasks.length > 0) {
             reportData.tasks.forEach(task => this.addTaskRow(task));
         } else {
             this.addTaskRow();
