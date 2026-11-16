@@ -450,3 +450,14 @@ textarea {
   padding-top: 1.5rem;
   border-top: 1px solid var(--border-light);
 }
+
+#btn-delete-report {
+  display: none;
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-left: 10px;
+}

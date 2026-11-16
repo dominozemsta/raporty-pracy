@@ -44,10 +44,22 @@ async function loadReport(date) {
         const reportData = await api.getDayReport(date);
         currentReportId = reportData ? reportData.id : null;
         reportManager.renderDayReport(date, reportData);
+
+        //whow delete button only when report is imported from db
+        const deleteBtn = document.getElementById('btn-delete-report');
+        if(deleteBtn) {
+            deleteBtn.style.display = reportData ? 'inline-block' : 'none';
+        }
     } catch (err) {
         console.error('error while loading the daily report:', err);
         currentReportId = null;
         reportManager.renderDayReport(date, null);
+
+        //hide button when report is empty 
+        const deleteBtn = document.getElementById('btn-delete-report');
+        if(deleteBtn) {
+            deleteBtn.style.display = 'none';
+        }
     }
 }
 
@@ -80,6 +92,24 @@ document.getElementById('report-form').addEventListener('submit', async (e) => {
         alert('Report is succefuly saved!');
     } catch (err) {
         alert(`Failed saving: ${err.message}`);
+    }
+});
+
+//deleteing full report
+document.getElementById('btn-delete-report').addEventListener('click', async () => {
+    if (!currentReportId) return;
+
+    if(confirm('Are you sure you want to delete the report for this day? All tasks, links, and photos will also be removed.')){
+        try {
+            await api.deleteReport(currentReportId);
+            currentReportId = null;
+
+            //refresh calendar and clear form
+            await loadMonthDots(calendar.getYearMonth());
+            await loadReport(selectedDate);
+        } catch (err) {
+            alert(`Error while deleting: ${err.message}`);
+        }
     }
 });
 

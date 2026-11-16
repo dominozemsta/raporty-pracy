@@ -68,3 +68,16 @@ export async function importBackup(file) {
     }
     return res.json();
 }
+
+export async function deleteReport(id) {
+    const res = await fetch(`/api/reports/${id}`, {
+        method: 'DELETE'
+    });
+
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to delete report');
+    }
+
+    return res.json();
+}
