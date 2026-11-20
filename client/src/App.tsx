@@ -1,122 +1,222 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useEffect, useCallback } from 'react';
+import dayjs from 'dayjs';
+import { AppShell } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { notifications } from '@mantine/notifications';
+import { HeaderBar } from './components/HeaderBar';
+import { ReportCalendar } from './components/ReportCalendar';
+import { ReportForm } from './components/ReportForm';
+import {
+  getMonthReports,
+  getDayReport,
+  saveReport,
+  deleteReport,
+  uploadImages,
+  deleteImage,
+  importBackup,
+} from './api';
+import type { Report, ReportPayload } from './types';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  // Controls mobile sidebar visibility in Mantine AppShell
+  const [navbarOpened, { toggle: toggleNavbar, close: closeNavbar }] =
+    useDisclosure(false);
+
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    dayjs().format('YYYY-MM-DD')
+  );
+  const [yearMonth, setYearMonth] = useState<string>(() =>
+    dayjs().format('YYYY-MM')
+  );
+  const [report, setReport] = useState<Report | null>(null);
+  const [reportDates, setReportDates] = useState<string[]>([]);
+
+  // Loads calendar dot indicators for the currently visible month
+  const loadMonthDots = useCallback(async (ym: string) => {
+    try {
+      const dates = await getMonthReports(ym);
+      setReportDates(dates);
+    } catch (err) {
+      console.error('Error loading month report dots:', err);
+    }
+  }, []);
+
+  // Loads full report details for the selected day
+  const loadReport = useCallback(async (date: string) => {
+    try {
+      const data = await getDayReport(date);
+      setReport(data);
+    } catch (err) {
+      console.error('Error loading daily report:', err);
+      setReport(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMonthDots(yearMonth);
+  }, [yearMonth, loadMonthDots]);
+
+  useEffect(() => {
+    loadReport(selectedDate);
+  }, [selectedDate, loadReport]);
+
+  const handleSelectDate = (date: string) => {
+    setSelectedDate(date);
+    closeNavbar();
+  };
+
+  const handleSaveReport = async (payload: ReportPayload) => {
+    try {
+      await saveReport(payload);
+      await loadReport(selectedDate);
+      await loadMonthDots(yearMonth);
+      notifications.show({
+        title: 'Success',
+        message: 'Report saved successfully.',
+        color: 'green',
+      });
+    } catch (err) {
+      notifications.show({
+        title: 'Error',
+        message: err instanceof Error ? err.message : 'Failed to save report',
+        color: 'red',
+      });
+    }
+  };
+
+  const handleDeleteReport = async () => {
+    if (!report?.id) return;
+    try {
+      await deleteReport(report.id);
+      setReport(null);
+      await loadMonthDots(yearMonth);
+      notifications.show({
+        title: 'Deleted',
+        message: 'Report deleted successfully.',
+        color: 'green',
+      });
+    } catch (err) {
+      notifications.show({
+        title: 'Error',
+        message: err instanceof Error ? err.message : 'Failed to delete report',
+        color: 'red',
+      });
+    }
+  };
+
+  const handleUploadImages = async (
+    files: File[],
+    currentPayload: ReportPayload
+  ) => {
+    try {
+      let targetReportId = report?.id;
+
+      // If uploading images to a day with no report yet, create the report first
+      if (!targetReportId) {
+        const saved = await saveReport(currentPayload);
+        targetReportId = saved?.id;
+        if (!targetReportId) {
+          const fetched = await getDayReport(selectedDate);
+          targetReportId = fetched?.id;
+        }
+      }
+
+      if (!targetReportId) {
+        throw new Error('Could not resolve report ID for image upload');
+      }
+
+      await uploadImages(targetReportId, files);
+      await loadReport(selectedDate);
+      await loadMonthDots(yearMonth);
+      notifications.show({
+        title: 'Uploaded',
+        message: 'Images uploaded successfully.',
+        color: 'green',
+      });
+    } catch (err) {
+      notifications.show({
+        title: 'Upload Error',
+        message:
+          err instanceof Error ? err.message : 'Error while uploading photos',
+        color: 'red',
+      });
+    }
+  };
+
+  const handleDeleteImage = async (imageId: number) => {
+    try {
+      await deleteImage(imageId);
+      await loadReport(selectedDate);
+      notifications.show({
+        title: 'Deleted',
+        message: 'Image deleted.',
+        color: 'green',
+      });
+    } catch (err) {
+      notifications.show({
+        title: 'Error',
+        message: err instanceof Error ? err.message : 'Failed to delete image',
+        color: 'red',
+      });
+    }
+  };
+
+  const handleImportBackup = async (file: File) => {
+    try {
+      const result = await importBackup(file);
+      await loadMonthDots(yearMonth);
+      await loadReport(selectedDate);
+      notifications.show({
+        title: 'Backup Restored',
+        message: result.message || 'Database restored successfully.',
+        color: 'green',
+      });
+    } catch (err) {
+      notifications.show({
+        title: 'Import Error',
+        message: err instanceof Error ? err.message : 'Failed import',
+        color: 'red',
+      });
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <AppShell
+      header={{ height: 60 }}
+      navbar={{
+        width: 340,
+        breakpoint: 'sm',
+        collapsed: { mobile: !navbarOpened },
+      }}
+      padding="md"
+    >
+      <AppShell.Header>
+        <HeaderBar
+          opened={navbarOpened}
+          onToggleNavbar={toggleNavbar}
+          onImportBackup={handleImportBackup}
+        />
+      </AppShell.Header>
 
-      <div className="ticks"></div>
+      <AppShell.Navbar p="md">
+        <ReportCalendar
+          selectedDate={selectedDate}
+          reportDates={reportDates}
+          onSelectDate={handleSelectDate}
+          onMonthChange={setYearMonth}
+        />
+      </AppShell.Navbar>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <AppShell.Main>
+        <ReportForm
+          selectedDate={selectedDate}
+          report={report}
+          onSaveReport={handleSaveReport}
+          onDeleteReport={handleDeleteReport}
+          onUploadImages={handleUploadImages}
+          onDeleteImage={handleDeleteImage}
+        />
+      </AppShell.Main>
+    </AppShell>
+  );
 }
-
-export default App

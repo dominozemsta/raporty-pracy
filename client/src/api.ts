@@ -63,6 +63,7 @@ export async function deleteImage(imageId: number): Promise<{ message: string }>
     return handleResponse<{ message: string }>(res, 'Failed to delete image');
 }
 
+// read JSON backup file as text and restore the database 
 export async function importBackup(file: File): Promise<{ message: string}> {
     const text = await file.text();
     const res = await fetch('/api/backup/import', {

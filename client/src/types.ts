@@ -38,3 +38,10 @@ export interface ReportPayload {
     tasks: Task[];
     links: Link[];
 }
+
+// form state structure managed by @mantine/form
+export interface ReportFromValues {
+    summary: string;
+    tasks: Task[];
+    links: Link[];
+}
