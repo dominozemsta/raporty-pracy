@@ -5,7 +5,9 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",

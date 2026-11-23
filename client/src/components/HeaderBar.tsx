@@ -55,7 +55,7 @@ export function HeaderBar({
   return (
     <Group h="100%" px="md" justify="space-between">
       <Group gap="sm">
-        // Mobile burger button to toggle the calendar sidebar
+        {/* Mobile burger button to toggle the calendar sidebar */}
         <Burger
           opened={opened}
           onClick={onToggleNavbar}
@@ -71,7 +71,7 @@ export function HeaderBar({
       </Group>
 
       <Group gap="sm">
-        // Direct download link to the backend JSON export endpoint
+        {/*Direct download link to the backend JSON export endpoint*/}
         <Button
           component="a"
           href="/api/backup/export"
@@ -81,7 +81,7 @@ export function HeaderBar({
           Export JSON
         </Button>
 
-        // File picker restricted to .json backup files 
+        {/* File picker restricted to .json backup files*/} 
         <FileButton resetRef={resetRef} onChange={handleFileSelect} accept=".json">
           {(props) => (
             <Button

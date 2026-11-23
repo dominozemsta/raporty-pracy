@@ -12,12 +12,12 @@ const app = express();
 //PORT configuration
 const PORT = process.env.PORT || 3000;
 
+// resolve compiled React frontend directory
+const clientDistPath = path.join(__dirname, '../dist');
+
 //automaticly parsing JSON from req.body from /routes files
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
-
-//sharing files with frontend
-app.use(express.static(path.join(__dirname, '../public')));
 
 // connecting API routes to prefixes
 app.use('/api/reports', reportsRoutes);
