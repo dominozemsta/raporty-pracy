@@ -1,5 +1,6 @@
 const multer = require('multer');
 const path  =require('path');
+const MESSAGES = require('../constants/messages');
 
 const storage = multer.memoryStorage(); //wybor magazynu pamieci 
 
@@ -15,7 +16,7 @@ const fileFilter = (req, file, cb) => {
     if ((isMimeOk && isExtOk) || (file.mimetype === 'application/octet-steam' && isExtOk)) {
         cb(null, true); // akceptowanie pliku 
     } else {
-        cb(new Error('Niedozwolony format pliku. Dozwolone: JPEG, PNG, WEBP.'), false); //odrzucanie pliku 
+        cb(new Error(MESSAGES.IMAGES.INVALID_FORMAT), false); //odrzucanie pliku 
     }
 };
 

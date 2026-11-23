@@ -1,10 +1,12 @@
 const express = require('express');
 const path = require('path');
+const MESSAGES = require('./constants/messages');
 
 // connecting files with routes
 const reportsRoutes = require('./routes/reports');
 const imagesRoutes = require('./routes/images'); 
 const backupRoutes = require('./routes/backup');
+const MESSAGES = require('./constants/messages');
 
 //creating  express instalation
 const app = express();
@@ -37,7 +39,7 @@ app.get('*', (req, res) => {
 app.use((err, req, res, next) => {
     console.error('[server error]:', err.message);
     res.status(err.status || 500).json({
-        error: err.message || 'unexpected server issiue'
+        error: err.message || MESSAGES.SERVER.UNEXPECTED_ERROR,
     });
 });
 

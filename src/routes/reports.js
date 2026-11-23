@@ -1,12 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const MESSAGES = require('../constants/messages');
 
 //gathering dates for frontend calendar
 router.get('/', (req, res) => {
     const { month } = req.query;
     if (!month || !/^\d{4}-\d{2}$/.test(month)) { //regex 
-        return res.status(400).json({ error: 'Wymagany parametr month w dormacie YYYY-MM'});
+        return res.status(400).json({ error: MESSAGES.REPORTS.INVALID_MONTH_FORMAT });
     }
 
     const stmt = db.prepare("SELECT date FROM reports WHERE strftime('%Y-%m', date) = ?"); // ? - SQLite self secures values to prevent atacks like SQL injection
@@ -21,7 +22,7 @@ router.get('/:date', (req, res) => {
     const report = db.prepare('SELECT * FROM reports WHERE date = ?').get(date); // returns ony one first record as normal object or undefined if there is no records
 
     if (!report) {
-        return res.status(404).json({ error: 'Brak raportu dla podanej daty '});
+        return res.status(404).json({ error: MESSAGES.REPORTS.NOT_FOUND_FOR_DATE });
     }
 
     const tasks = db.prepare('SELECT * FROM tasks WHERE report_id = ?').all(report.id);
@@ -39,16 +40,16 @@ router.post('/', (req, res) => {
     const { date, summary, tasks = [], links = [] } = req.body; // [] secures loop from triggering an error
 
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        return res.status(400).json({ error: 'Niepoprawny format daty (wymagany YYYY-MM-DD)' });
+        return res.status(400).json({ error: MESSAGES.REPORTS.INVALID_DATE_FORMAT });
     }
 
     //walidation 
     for (const t of tasks) {
         if (!t.title || !t.start_time || !t.end_time) {
-            return res.status(400).json({ error: 'Kazde zadanie musi posiadac tytul oraz godzien rozpoczecia i zakonczenia' });
+            return res.status(400).json({ error: MESSAGES.REPORTS.TASK_FIELDS_REQUIRED });
         }
         if (t.end_time <= t.start_time) {
-            return res.status(400).json({ error: `Godzina zakonczenia zadanie "${t.title}" musi byc pozniejsza niz godzina rozpoczecia` });
+            return res.status(400).json({ error: MESSAGES.REPORTS.TASK_END_BEFORE_START(t.title) });
         }
     }
 
@@ -94,7 +95,7 @@ router.post('/', (req, res) => {
         const reportId = saveTransaction();
         res.json({ message: 'Zapisano pomyslnie', id: reportId });
     } catch (err) {
-        res.status(500).json({ error: 'Blad zapisu danych: ' + err.message });
+        res.status(500).json({ error: MESSAGES.REPORTS.SAVE_ERROR(err.message) });
     }
 });
 
@@ -102,9 +103,9 @@ router.post('/', (req, res) => {
 router.delete('/:id', (req, res) => {
     const info = db.prepare('DELETE FROM reports WHERE id = ?').run(req.params.id);
     if (info.changes === 0) {
-        return res.status(404).json({ error: 'Raport nie istnieje'});
+        return res.status(404).json({ error: MESSAGES.REPORTS.NOT_FOUND});
     }
-    res.json({ message: 'Raport zostal pomyslnie usuniety'});
+    res.json({ message: MESSAGES.REPORTS.DELETED});
 });
 
 module.exports = router;

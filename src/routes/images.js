@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const upload = require('../middleware/upload'); // inporting Multer middleware
+const MESSAGES = require('../constants/messages');
 
 // saving screenshots as BLOB
 // single.('image) tells  Multer to await only one image file if file goes thru walidation Multer create in object req.file
@@ -10,14 +11,14 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
     const file = req.file;
 
     if(!file) {
-        return res.status(400).json({ error: 'Brak pliku obrazu' });
+        return res.status(400).json({ error: MESSAGES.IMAGES.NO_FILE });
     }
 
 
     //Verifying database consistency
     const report = db.prepare('SELECT id FROM reports WHERE id = ?').get(reportId);
     if (!report) {
-        return res.status(404).json({ error: 'Raport o podanym Id nie istnieje'});
+        return res.status(404).json({ error: MESSAGES.IMAGES.REPORT_NOT_FOUND });
     }
 
     const stmt = db.prepare('INSERT INTO images (report_id, filename, mime_type, data, size) VALUES (?, ?, ?, ?, ?)');
@@ -37,7 +38,7 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
 router.get('/:id', (req, res) => {
     const img = db.prepare('SELECT mime_type, data FROM images WHERE id = ?').get(req.params.id);
     if (!img) {
-        return res.status(404).json({ error: 'Obraz nie istnieje' });
+        return res.status(404).json({ error: MESSAGES.IMAGES.NOT_FOUND });
     }
 
 
@@ -52,7 +53,7 @@ router.delete('/:id', (req, res) => {
     if (info.changes === 0) {
         return res.status(404).json({ error: 'Obraz nie istnieje' });
     }
-    res.json({ message: 'Zrzut zostal usuniety' });
+    res.json({ message: MESSAGES.IMAGES.DELETED });
 });
 
 module.exports = router;

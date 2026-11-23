@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const MESSAGES = require('../constants/messages');
 
 // exporting db to JSON file 
 router.get('/export', (req, res) => {
@@ -40,7 +41,7 @@ router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
 
     // finding out if in backup file there is 4 tables 
     if (!Array.isArray(reports) || !Array.isArray(tasks) || !Array.isArray(links) || !Array.isArray(images)) {
-        return res.status(400).json({ error: 'Nieprawidlowa struktura pliku kopii zapasowej '});
+        return res.status(400).json({ error: MESSAGES.BACKUP.INVALID_STRUCTURE });
     }
 
     // if file is corupted or something is missing transaction will do a rollback
@@ -80,7 +81,7 @@ router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
         importTransaction();
         res.json({ message: 'Kopia zapasowa przywrocona pomyslnie' });
     } catch (err) {
-        res.status(500).json({ error: 'Blad podczas przywracania bazy: ' + err.message });
+        res.status(500).json({ error: MESSAGES.BACKUP.RESTORE_ERROR(err.message) });
     }
 });
 
