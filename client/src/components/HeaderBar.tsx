@@ -6,12 +6,17 @@ import {
   FileButton,
   Burger,
   ThemeIcon,
+  ActionIcon,
+  useMantineColorScheme,
+  useComputedColorScheme,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import {
   IconDownload,
   IconUpload,
   IconCalendarStats,
+  IconSun,
+  IconMoon,
 } from '@tabler/icons-react';
 
 interface HeaderBarProps {
@@ -25,8 +30,16 @@ export function HeaderBar({
   onToggleNavbar,
   onImportBackup,
 }: HeaderBarProps) {
+  const { setColorScheme } = useMantineColorScheme();
+  const computedColorScheme = useComputedColorScheme('light', {
+    getInitialValueInEffect: true,
+  });
   // Ref used to clear the hidden file input after selecting a JSON file
   const resetRef = useRef<() => void>(null);
+
+  const toggleColorScheme = () => {
+    setColorScheme(computedColorScheme === 'light' ? 'dark' : 'light');
+  };
 
   const handleFileSelect = (file: File | null) => {
     if (!file) return;
@@ -93,6 +106,25 @@ export function HeaderBar({
             </Button>
           )}
         </FileButton>
+
+        {/* Light / Dark mode toggle*/}
+        <ActionIcon
+        onClick={toggleColorScheme}
+        variant="default"
+        size="input-sm"
+        aria-label="Toggle color scheme"
+        title={
+          computedColorScheme === 'dark'
+          ? 'Switch to light mode'
+          : 'Switch to dark mode'
+        }
+        >
+          {computedColorScheme === 'dark' ? (
+            <IconSun size={18} stroke={1.5}/>
+          ) : (
+            <IconMoon size={18} stroke={1.5}/>
+          )}
+        </ActionIcon>
       </Group>
     </Group>
   );
