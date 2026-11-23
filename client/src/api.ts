@@ -45,14 +45,19 @@ export async function deleteReport(id: number): Promise<{ message: string}> {
 
 // uploads multiple images files 
 export async function uploadImages(reportId: number, files: File[]): Promise<Image[]> {
-    const formData = new FormData();
-    files.forEach((file) => formData.append('images', file));
+    const uploaded: Image[] = [];
+    for (const file of files) {
+        const formData = new FormData();
+        formData.append('image', file);
 
-    const res = await fetch(`/api/images/${reportId}`, {
-        method: 'POST',
-        body: formData,
-    });
-    return handleResponse<Image[]>(res, 'Error while uploading photos');
+        const res = await fetch(`/api/images/upload/${reportId}`, {
+            method: 'POST',
+            body: formData,
+        });
+        const img = await handleResponse<Image>(res, `Error while uploading ${file.name}`);
+        uploaded.push(img);
+    }
+    return uploaded;
 }
 
 // deletes a one image with joined ID

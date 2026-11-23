@@ -25,6 +25,7 @@ COPY package*.json ./
 RUN npm install --omit=dev
 
 COPY src/ ./src/
+COPY db/ ./db/
 COPY --from=frontend-builder /app/dist ./dist
 
 RUN chown -R node:node /app

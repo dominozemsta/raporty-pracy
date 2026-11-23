@@ -19,6 +19,8 @@ const clientDistPath = path.join(__dirname, '../dist');
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+app.use(express.static(clientDistPath))
+
 // connecting API routes to prefixes
 app.use('/api/reports', reportsRoutes);
 app.use('/api/images', imagesRoutes);
@@ -28,7 +30,7 @@ app.use('/api/backup', backupRoutes);
 
 // every query that is not mathing static file or API, returns index.html
 app.get('*', (req, res) => {
-    res.sendFile(path.join(__dirname, '../public/index.html'));
+    res.sendFile(path.join(clientDistPath, 'index.html'));
 });
 
 // walidation

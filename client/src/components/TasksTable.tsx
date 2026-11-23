@@ -14,14 +14,13 @@ export function TasksTable({ form }: TasksTableProps) {
             <Table.Td>
                 <TextInput 
                     placeholder="Task name..."
-                    required
                     {...form.getInputProps(`tasks.${index}.title`)}
                 />
             </Table.Td>
             <Table.Td w={145}>
                 <TimeInput 
                     leftSection={<IconClock size={16} stroke={1.5} />}
-                    {...form.getInputProps(`tasks.${index}.end_time`)}
+                    {...form.getInputProps(`tasks.${index}.start_time`)}
                 />
             </Table.Td>
             <Table.Td w={145}>
