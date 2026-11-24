@@ -8,18 +8,12 @@ router.get('/export', (req, res) => {
     const reports = db.prepare('SELECT * FROM reports').all();
     const tasks = db.prepare('SELECT * FROM tasks').all();
     const links = db.prepare('SELECT * FROM links').all();
-    const rawImages = db.prepare('SELECt * FROM images').all();
-
-    //converting BLOB file to Base64 for it to save photos as text in JSON file 
-    const images = rawImages.map(img => ({
-        ...img,
-        data: img.data ? img.data.toString('base64') : null
-    }));
+    const images = db.prepare('SELECT id, report_id, filename, mime_type, size, created_at FROM images').all();
 
 
     //gathering all 4 tables in 1 object 
     const backupData = {
-        version: 1,
+        version: 2,
         exported_at: new Date().toISOString(),
         reports,
         tasks,
@@ -68,10 +62,9 @@ router.post('/import', express.json({ limit: '100mb' }), (req, res) => {
         }
 
         // converting back from Base64 to Buffer decoding from JSON to BLOB
-        const insertImage = db.prepare('INSERT INTO images (id, report_id, filename, mime_type, data, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        const insertImage = db.prepare('INSERT INTO images (id, report_id, filename, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)');
         for (const img of images) {
-            const buffer = Buffer.from(img.data, 'base64');
-            insertImage.run(img.id, img.report_id, img.filename, img.mime_type, buffer, img.size, img.created_at);
+            insertImage.run(img.id, img.report_id, img.filename, img.mime_type, img.size, img.created_at);
         }
     });
 

@@ -13,4 +13,9 @@ const schemaPath = path.join(__dirname, '../db/schema.sql');
 const schema = fs.readFileSync(schemaPath, 'utf-8');
 db.exec(schema);
 
+const imageColumns = db.prepare('PRAGMA table_info(images)').all();
+if (imageColumns.some((col) => col.name === 'data')) {
+    db.exec('ALTER TABLE images DROP COLUMN data');
+}
+
 module.exports = db;

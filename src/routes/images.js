@@ -3,7 +3,22 @@ const router = express.Router();
 const db = require('../db');
 const upload = require('../middleware/upload'); // inporting Multer middleware
 const MESSAGES = require('../constants/messages');
+const fs = require('fs');
+const path = require('path');
+const { UPLOAD_DIR } = require('../config/paths');
 
+
+function removeFileFromDisk(filename) {
+    if (!filename) return;
+    const filePath = path.join(UPLOAD_DIR, path.basename(filename));
+    try {
+        if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+        }
+    } catch (err) {
+        console.error('[images] failed to delete file from disk:', err.message);
+    }
+}
 // saving screenshots as BLOB
 // single.('image) tells  Multer to await only one image file if file goes thru walidation Multer create in object req.file
 router.post('/upload/:reportId', upload.single('image'), (req, res) => {
@@ -21,7 +36,7 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
         return res.status(404).json({ error: MESSAGES.IMAGES.REPORT_NOT_FOUND });
     }
 
-    const stmt = db.prepare('INSERT INTO images (report_id, filename, mime_type, data, size) VALUES (?, ?, ?, ?, ?)');
+    const stmt = db.prepare('INSERT INTO images (report_id, filename, mime_type, size) VALUES (?, ?, ?, ?)');
     const info = stmt.run(reportId, file.originalname, file.mimetype, file.buffer, file.size);
     // file.buffer it is raw Buffer object in Node.js, better-sqlite3 automaticly recognizes this type and saves it straight to BLOB column in db
     // file.mimetype saves file type fe.(/png, /jpeg)
@@ -36,9 +51,14 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
 
 // this endpoint changes BLOB into normal graphic file visible in web
 router.get('/:id', (req, res) => {
-    const img = db.prepare('SELECT mime_type, data FROM images WHERE id = ?').get(req.params.id);
+    const img = db.prepare('SELECT mime_type FROM images WHERE id = ?').get(req.params.id);
     if (!img) {
         return res.status(404).json({ error: MESSAGES.IMAGES.NOT_FOUND });
+    }
+
+    const filePath = path.join(UPLOAD_DIR, path.basename(img.filename));
+    if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: MESSAGES.IMAGES.FILE_NOT_FOUND_ON_DISK });
     }
 
 
@@ -49,10 +69,11 @@ router.get('/:id', (req, res) => {
 
 //deleting screenshots
 router.delete('/:id', (req, res) => {
-    const info = db.prepare('DELETE FROM images WHERE id = ?').run(req.params.id);
-    if (info.changes === 0) {
-        return res.status(404).json({ error: 'Obraz nie istnieje' });
+    const info = db.prepare('SELECT filename FROM images WHERE id = ?').get(req.params.id);
+    if (!img) {
+        return res.status(404).json({ error: MESSAGES.IMAGES.NOT_FOUND });
     }
+    db.prepare('DELETE FROM images WHERE id = ?').run(req.params.id);
     res.json({ message: MESSAGES.IMAGES.DELETED });
 });
 

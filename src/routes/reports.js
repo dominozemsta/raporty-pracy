@@ -101,9 +101,26 @@ router.post('/', (req, res) => {
 
 // deleting reports
 router.delete('/:id', (req, res) => {
+    const { UPLOAD_DIR } = require('../config/paths');
+    const fs = require('fs');
+    const path = require('path');
+
+    const images = db.prepare('SELECT filename FROM images WHERE report_id = ?').all(req.params.id);
+
     const info = db.prepare('DELETE FROM reports WHERE id = ?').run(req.params.id);
     if (info.changes === 0) {
         return res.status(404).json({ error: MESSAGES.REPORTS.NOT_FOUND});
+    }
+
+    for (const img of images){
+        const filePath = path.join(UPLOAD_DIR, path.basename(img.filename));
+        try {
+            if (fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+            }
+        } catch (err) {
+            console.error('[reports] Failed to delete report image:', err.message);
+        }
     }
     res.json({ message: MESSAGES.REPORTS.DELETED});
 });

@@ -31,7 +31,6 @@ CREATE TABLE IF NOT EXISTS images (
     report_id INTEGER NOT NULL,
     filename TEXT NOT NULL,
     mime_type TEXT NOT NULL,
-    data BLOB NOT NULL,
     size INTEGER NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (report_id) REFERENCES reports (id) ON DELETE CASCADE

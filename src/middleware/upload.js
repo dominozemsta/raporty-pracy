@@ -1,8 +1,21 @@
 const multer = require('multer');
 const path  =require('path');
 const MESSAGES = require('../constants/messages');
+const crypto = require('crypto');
+const fs = require('fs');
+const { UPLOAD_DIR } = require('../config/path');
 
-const storage = multer.memoryStorage(); //wybor magazynu pamieci 
+const storage = multer.memoryStorage({
+    destination: (req, file, cb) => {
+        fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+        cb(null, UPLOAD_DIR);
+    },
+    filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase();
+        const uniqueFilename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
+        cb(null, uniqueFilename);
+    },
+}); //wybor magazynu pamieci 
 
 //walidacja formatu pliku
 const fileFilter = (req, file, cb) => {

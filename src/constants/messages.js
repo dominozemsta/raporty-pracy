@@ -19,6 +19,7 @@ const MESSAGES = {
         NOT_FOUND: 'Image does not exist',
         DELETED: 'Image deleted successfully',
         INVALID_FORMAT: 'Invalid file format. Allowed: JPEG, PNG, WEBP.',
+        FILE_NOT_FOUND_ON_DISK: 'Image file not found on disk'
     },
     BACKUP: {
         INVALID_STRUCTURE: 'Invalid backup file structure',
