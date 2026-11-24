@@ -73,7 +73,7 @@ export async function importBackup(file: File): Promise<{ message: string}> {
     const text = await file.text();
     const res = await fetch('/api/backup/import', {
         method: 'POST',
-        headers: { 'Content-Type' : 'application/json' },
+        headers: { 'Content-Type' : 'text/csv; charset=utf-8' },
         body: text,
     });
     return handleResponse<{ message: string }>(res, 'Failed import');

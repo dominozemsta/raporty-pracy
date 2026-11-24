@@ -6,7 +6,6 @@ const MESSAGES = require('./constants/messages');
 const reportsRoutes = require('./routes/reports');
 const imagesRoutes = require('./routes/images'); 
 const backupRoutes = require('./routes/backup');
-const MESSAGES = require('./constants/messages');
 
 //creating  express instalation
 const app = express();

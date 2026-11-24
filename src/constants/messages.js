@@ -25,6 +25,8 @@ const MESSAGES = {
         INVALID_STRUCTURE: 'Invalid backup file structure',
         RESTORED: 'Backup restored successfully',
         RESTORE_ERROR: (details) => `Error restoring database: ${details}`,
+        EMPTY_FILE: 'Backup CSV file is empty or missing data rows',
+        INVALID_HEADER: 'Invalid CSV header structure'
     },
 };
 

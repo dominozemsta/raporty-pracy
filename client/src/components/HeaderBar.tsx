@@ -84,25 +84,25 @@ export function HeaderBar({
       </Group>
 
       <Group gap="sm">
-        {/*Direct download link to the backend JSON export endpoint*/}
+        {/*Direct download link to the backend CSV export endpoint*/}
         <Button
           component="a"
           href="/api/backup/export"
           variant="light"
           leftSection={<IconDownload size={16} />}
         >
-          Export JSON
+          Export CSV
         </Button>
 
-        {/* File picker restricted to .json backup files*/} 
-        <FileButton resetRef={resetRef} onChange={handleFileSelect} accept=".json">
+        {/* File picker restricted to .csv backup files*/} 
+        <FileButton resetRef={resetRef} onChange={handleFileSelect} accept=".csv,text/csv">
           {(props) => (
             <Button
               {...props}
               variant="default"
               leftSection={<IconUpload size={16} />}
             >
-              Import JSON
+              Import CSV
             </Button>
           )}
         </FileButton>

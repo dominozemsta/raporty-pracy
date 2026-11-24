@@ -3,9 +3,9 @@ const path  =require('path');
 const MESSAGES = require('../constants/messages');
 const crypto = require('crypto');
 const fs = require('fs');
-const { UPLOAD_DIR } = require('../config/path');
+const { UPLOAD_DIR } = require('../config/paths');
 
-const storage = multer.memoryStorage({
+const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         fs.mkdirSync(UPLOAD_DIR, { recursive: true });
         cb(null, UPLOAD_DIR);

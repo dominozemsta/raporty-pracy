@@ -33,25 +33,25 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
     //Verifying database consistency
     const report = db.prepare('SELECT id FROM reports WHERE id = ?').get(reportId);
     if (!report) {
+        removeFileFromDisk(file.filename);
         return res.status(404).json({ error: MESSAGES.IMAGES.REPORT_NOT_FOUND });
     }
 
     const stmt = db.prepare('INSERT INTO images (report_id, filename, mime_type, size) VALUES (?, ?, ?, ?)');
-    const info = stmt.run(reportId, file.originalname, file.mimetype, file.buffer, file.size);
-    // file.buffer it is raw Buffer object in Node.js, better-sqlite3 automaticly recognizes this type and saves it straight to BLOB column in db
-    // file.mimetype saves file type fe.(/png, /jpeg)
+    const info = stmt.run(reportId, file.filename, file.mimetype, file.size);
 
+    // file.mimetype saves file type fe.(/png, /jpeg)
     // We return only the metadata of the newly created photo.
     res.json({
         id: info.lastInsertRowid,
-        filename: file.originalname,
+        filename: file.filename,
         size: file.size
     });
 });
 
 // this endpoint changes BLOB into normal graphic file visible in web
 router.get('/:id', (req, res) => {
-    const img = db.prepare('SELECT mime_type FROM images WHERE id = ?').get(req.params.id);
+    const img = db.prepare('SELECT filename, mime_type FROM images WHERE id = ?').get(req.params.id);
     if (!img) {
         return res.status(404).json({ error: MESSAGES.IMAGES.NOT_FOUND });
     }
@@ -64,16 +64,17 @@ router.get('/:id', (req, res) => {
 
     // informing browser how to interprate sended bites so when browser sees headliner as (Content-Type: image/png), knows to render graphic 
     res.setHeader('Content-Type', img.mime_type);
-    res.send(img.data);
+    res.sendFile(filePath);
 });
 
 //deleting screenshots
 router.delete('/:id', (req, res) => {
-    const info = db.prepare('SELECT filename FROM images WHERE id = ?').get(req.params.id);
+    const img = db.prepare('SELECT filename FROM images WHERE id = ?').get(req.params.id);
     if (!img) {
         return res.status(404).json({ error: MESSAGES.IMAGES.NOT_FOUND });
     }
     db.prepare('DELETE FROM images WHERE id = ?').run(req.params.id);
+    removeFileFromDisk(img.filename);
     res.json({ message: MESSAGES.IMAGES.DELETED });
 });
 
