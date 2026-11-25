@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { UPLOAD_DIR } = require('../config/paths');
 const { createInternalBackup } = require('../services/backupService');
+const { uploadImageToS3, restoreImageFromS3 } = require('../services/s3Service');
 
 
 function removeFileFromDisk(filename) {
@@ -22,7 +23,7 @@ function removeFileFromDisk(filename) {
 }
 // saving screenshots as BLOB
 // single.('image) tells  Multer to await only one image file if file goes thru walidation Multer create in object req.file
-router.post('/upload/:reportId', upload.single('image'), (req, res) => {
+router.post('/upload/:reportId', upload.single('image'), async (req, res) => {
     const { reportId } = req.params;
     const file = req.file;
 
@@ -41,7 +42,8 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
     const stmt = db.prepare('INSERT INTO images (report_id, filename, mime_type, size) VALUES (?, ?, ?, ?)');
     const info = stmt.run(reportId, file.filename, file.mimetype, file.size);
 
-    createInternalBackup('image-upload');
+    await uploadImageToS3(file.filename, file.path, file.mimetype);
+    await createInternalBackup('image-upload');
 
     // file.mimetype saves file type fe.(/png, /jpeg)
     // We return only the metadata of the newly created photo.
@@ -53,15 +55,18 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
 });
 
 // this endpoint changes BLOB into normal graphic file visible in web
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
     const img = db.prepare('SELECT filename, mime_type FROM images WHERE id = ?').get(req.params.id);
     if (!img) {
         return res.status(404).json({ error: MESSAGES.IMAGES.NOT_FOUND });
     }
-
-    const filePath = path.join(UPLOAD_DIR, path.basename(img.filename));
+    const safeName = path.basename(img.filename);
+    const filePath = path.join(UPLOAD_DIR, safeName);
     if (!fs.existsSync(filePath)) {
+        const restored = await restoreImageFromS3(safeName, filePath);
+        if (!restored || !fs.existsSync(filePath)) {
         return res.status(404).json({ error: MESSAGES.IMAGES.FILE_NOT_FOUND_ON_DISK });
+        }
     }
 
 
@@ -71,14 +76,14 @@ router.get('/:id', (req, res) => {
 });
 
 //deleting screenshots
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
     const img = db.prepare('SELECT filename FROM images WHERE id = ?').get(req.params.id);
     if (!img) {
         return res.status(404).json({ error: MESSAGES.IMAGES.NOT_FOUND });
     }
     db.prepare('DELETE FROM images WHERE id = ?').run(req.params.id);
     removeFileFromDisk(img.filename);
-    createInternalBackup('image-delete');
+    await createInternalBackup('image-delete');
 
     res.json({ message: MESSAGES.IMAGES.DELETED });
 });
