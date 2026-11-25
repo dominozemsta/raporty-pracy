@@ -1,7 +1,20 @@
 services:
+  localstack:
+    image: localstack/localstack:3.8
+    container_name: raporty-pracy-localstack
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      SERVICES: "s3"
+      DEFAULT_REGION: "eu-central-1"
+    volumes:
+      - localstack-data:/var/lib/localstack
+
   app:
     build: .
     container_name: raporty-pracy-app
+    depends_on:
+      - localstack
     ports:
     - "127.0.0.1:3000:3000"
     environment:
@@ -9,9 +22,15 @@ services:
       DATABASE_PATH: "/data/reports.db"
       UPLOAD_DIR: "/data/uploads"
       BACKUP_DIR: "/data/backups"
+      S3_ENDPOINT: "http://localstack:4566"
+      S3_REGION: "eu-central-1"
+      S3_BUCKET: "raporty-pracy-backups"
+      AWS_ACCESS_KEY_ID: "test"
+      AWS_SECRET_ACCESS_KEY: "test"
     volumes:
     - reports-data:/data
     restart: unless-stopped
 
 volumes:
   reports-data:
+  localstack-data:

@@ -4,6 +4,7 @@ const db = require('../db');
 const { BACKUP_DIR } = require('../config/paths');
 const { objectsToCsv } = require('../utils/csv');
 const { BACKUP } = require('../constants/messages');
+const { uploadBackupToS3 } = require('./s3Service');
 
 const MAX_BACKUPS = 15;
 
@@ -90,6 +91,7 @@ async function createInternalBackup(reason = 'manual') {
 
         fs.writeFileSync(fullPath, csvContent, 'utf-8');
         rotateOldBackups();
+        await uploadBackupToS3(filename, csvContent);
 
         return { filename, fullPath, csvContent };
     } catch (err) {
