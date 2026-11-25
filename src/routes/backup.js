@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const MESSAGES = require('../constants/messages');
 const { objectsToCsv, csvToObjects } = require('../utils/csv');
+const { generateCsvSnapshot, createInternalBackup } = require('../services/backupService');
 
 const CSV_HEADERS = ['record_type','id','report_id','date','summary','title','description','start_time','end_time','url','label','filename','mime_type','size','created_at','updated_at',];
 
@@ -51,7 +52,7 @@ router.get('/export', (req, res) => {
 
 
 
-    const csvContent = '\uFEFF' + objectsToCsv(CSV_HEADERS, unifiedRows);
+    const csvContent = generateCsvSnapshot();
 
     const filename = `backup-raporty-${new Date().toISOString().slice(0, 10)}.csv`;
     res.setHeader(`Content-Disposition`, `attachment; filename="${filename}"`); // forcing browser to open file downloading window instead displaying raw JSON
@@ -112,6 +113,7 @@ router.post('/import', express.text({ type: () => true, limit: '20mb' }), (req, 
     //walidation 
     try {
         importTransaction();
+        createInternalBackup('csv-import');
         res.json({ message: MESSAGES.BACKUP.RESTORED });
     } catch (err) {
         res.status(500).json({ error: MESSAGES.BACKUP.RESTORE_ERROR(err.message) });

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const MESSAGES = require('../constants/messages');
+const { createInternalBackup } = require('../services/backupService');
 
 //gathering dates for frontend calendar
 router.get('/', (req, res) => {
@@ -86,6 +87,8 @@ router.post('/', (req, res) => {
             }
         }
 
+        createInternalBackup('report-save');
+
         return reportId;
     });
 
@@ -97,6 +100,7 @@ router.post('/', (req, res) => {
     } catch (err) {
         res.status(500).json({ error: MESSAGES.REPORTS.SAVE_ERROR(err.message) });
     }
+
 });
 
 // deleting reports
@@ -122,7 +126,10 @@ router.delete('/:id', (req, res) => {
             console.error('[reports] Failed to delete report image:', err.message);
         }
     }
+    createInternalBackup('report-delete');
+    
     res.json({ message: MESSAGES.REPORTS.DELETED});
+
 });
 
 module.exports = router;

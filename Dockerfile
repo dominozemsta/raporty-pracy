@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-RUN mkdir -p /data && chown -R node:node /data
+RUN mkdir -p /data/uploads /data/backups && chown -R node:node /data
 
 COPY package*.json ./
 

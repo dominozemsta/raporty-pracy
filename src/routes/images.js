@@ -6,6 +6,7 @@ const MESSAGES = require('../constants/messages');
 const fs = require('fs');
 const path = require('path');
 const { UPLOAD_DIR } = require('../config/paths');
+const { createInternalBackup } = require('../services/backupService');
 
 
 function removeFileFromDisk(filename) {
@@ -39,6 +40,8 @@ router.post('/upload/:reportId', upload.single('image'), (req, res) => {
 
     const stmt = db.prepare('INSERT INTO images (report_id, filename, mime_type, size) VALUES (?, ?, ?, ?)');
     const info = stmt.run(reportId, file.filename, file.mimetype, file.size);
+
+    createInternalBackup('image-upload');
 
     // file.mimetype saves file type fe.(/png, /jpeg)
     // We return only the metadata of the newly created photo.
@@ -75,6 +78,8 @@ router.delete('/:id', (req, res) => {
     }
     db.prepare('DELETE FROM images WHERE id = ?').run(req.params.id);
     removeFileFromDisk(img.filename);
+    createInternalBackup('image-delete');
+
     res.json({ message: MESSAGES.IMAGES.DELETED });
 });
 

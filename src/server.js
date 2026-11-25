@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const MESSAGES = require('./constants/messages');
+const { createInternalBackup } = require('./services/backupService');
 
 // connecting files with routes
 const reportsRoutes = require('./routes/reports');
@@ -45,6 +46,8 @@ app.use((err, req, res, next) => {
 
 // start to HTTP server and bind to 0.0.0.0 for Docker container compatibility 
 // listen on 0.0.0.0 to accept incoming request from Docker 
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Report server works on port ${PORT}`);
+    createInternalBackup('startup');
 });
